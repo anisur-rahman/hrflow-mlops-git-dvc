@@ -50,18 +50,18 @@ stages:
           max_depth: 10
           min_samples_split: 2
           min_samples_leaf: 5
-          class_weight:
+          class_weight: balanced
           cv_folds: 5
           random_state: 42
     outs:
     - path: cv_metrics.json
       hash: md5
-      md5: bd3b0866dc375a50fca48de152caf524
-      size: 118
+      md5: ffdaf25ab8e20afda0e9919d0f1854c4
+      size: 119
     - path: models/attrition_model.pkl
       hash: md5
-      md5: 1f32a8ba013e6acde99511c08114f6fc
-      size: 12993468
+      md5: ad6dc2e7f5f06420e38b45d2bd1a8932
+      size: 13288716
   evaluate:
     cmd: python -m src.evaluate
     deps:
@@ -71,8 +71,8 @@ stages:
       size: 45963
     - path: models/attrition_model.pkl
       hash: md5
-      md5: 1f32a8ba013e6acde99511c08114f6fc
-      size: 12993468
+      md5: ad6dc2e7f5f06420e38b45d2bd1a8932
+      size: 13288716
     - path: src/common.py
       hash: md5
       md5: 54e734218b3341968e3e8460b93368db
@@ -84,5 +84,5 @@ stages:
     outs:
     - path: metrics.json
       hash: md5
-      md5: bedf91f7f3969f44374ccb36b033c6e4
-      size: 255
+      md5: 5055e770fad3b65b102793e71a6f911d
+      size: 258

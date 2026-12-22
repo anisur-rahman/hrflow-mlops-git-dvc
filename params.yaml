@@ -7,6 +7,6 @@ train:
   max_depth: 10
   min_samples_split: 2
   min_samples_leaf: 5
-  class_weight:
+  class_weight: balanced
   cv_folds: 5
   random_state: 42
