@@ -123,7 +123,8 @@ def generate_employees(
         # A separate generator so missing values never change the base rows.
         missing_rng = np.random.default_rng(seed + 1)
         mask = missing_rng.random((n_records, len(NUMERIC_FEATURES))) < missing_rate
-        numeric = employees[NUMERIC_FEATURES].astype("float64")
+        # Nullable integers keep values like 26 (not 26.0) next to blanks.
+        numeric = employees[NUMERIC_FEATURES].astype("Int64")
         employees[NUMERIC_FEATURES] = numeric.mask(mask)
 
     return employees
