@@ -1,0 +1,11 @@
+[project]
+name = "hrflow-mlops-git-dvc"
+version = "1.0.0"
+description = "Employee attrition pipeline for learning Git and DVC"
+requires-python = ">=3.12,<3.13"
+readme = "README.md"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
