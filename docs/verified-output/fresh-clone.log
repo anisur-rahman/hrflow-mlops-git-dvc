@@ -1,0 +1,66 @@
+$ git clone -q https://github.com/anisur-rahman/hrflow-mlops-git-dvc.git /tmp/fresh-clone/hrflow-mlops-git-dvc
+
+$ bash scripts/setup.sh
+Creating virtual environment in .venv
+Python: Python 3.12.12
+DVC:    3.67.1
+Setup complete. Activate with: source .venv/bin/activate
+
+$ which dvc && ls data/raw models 2>&1
+/tmp/fresh-clone/hrflow-mlops-git-dvc/.venv/bin/dvc
+data/raw:
+employees.csv.dvc
+
+models:
+
+$ dvc pull
+A       data/processed/test.csv
+A       data/processed/train.csv
+A       data/raw/employees.csv
+A       models/attrition_model.pkl
+4 files fetched and 4 files added
+
+$ dvc status
+Data and pipelines are up to date.
+
+$ dvc repro --force
+Verifying data sources in stage: 'data/raw/employees.csv.dvc'
+
+Running stage 'preprocess':
+> python -m src.preprocess
+17:37:15 | preprocess | INFO | Removed 0 duplicate rows and 0 rows with an invalid target; 342 missing feature values left for the model to impute
+17:37:15 | preprocess | INFO | Training rows: 4000, testing rows: 1000 (attrition rate train 19.2%, test 19.2%)
+
+Running stage 'train':
+> python -m src.train
+17:37:19 | train | INFO | Training with parameters: {'n_estimators': 300, 'max_depth': 10, 'min_samples_split': 2, 'min_samples_leaf': 5, 'class_weight': 'balanced', 'cv_folds': 5, 'random_state': 42}
+17:37:20 | train | INFO | Saved model to models/attrition_model.pkl
+17:37:20 | train | INFO | Cross-validation metrics: {'cv_accuracy': 0.7885, 'cv_precision': 0.4685, 'cv_recall': 0.726, 'cv_f1': 0.5693, 'cv_roc_auc': 0.8437}
+
+Running stage 'evaluate':
+> python -m src.evaluate
+17:37:21 | evaluate | INFO | Test metrics: {'accuracy': 0.787, 'precision': 0.4644, 'recall': 0.7135, 'f1': 0.5626, 'roc_auc': 0.8369, 'confusion_matrix': {'true_negative': 650, 'false_positive': 158, 'false_negative': 55, 'true_positive': 137}, 'test_rows': 1000}
+
+To track the changes with git, run:
+
+	git add data/raw/employees.csv.dvc
+
+To enable auto staging, run:
+
+	dvc config core.autostage true
+Use `dvc push` to send your updates to remote storage.
+
+$ git status --short && echo '(empty = dvc.lock and metrics identical to the committed versions)'
+(empty = dvc.lock and metrics identical to the committed versions)
+
+$ dvc status -c
+Cache and remote 'localstorage' are in sync.
+
+$ python -m pytest -q
+..........................................                               [100%]
+42 passed in 2.62s
+
+$ python -m src.predict
+17:37:26 | predict | INFO | Synthetic employee: {'age': 26, 'salary': 52000, 'years_experience': 3, 'department': 'Sales', 'job_satisfaction': 1, 'work_life_balance': 1, 'monthly_hours': 210, 'years_at_company': 1}
+17:37:26 | predict | INFO | Prediction: {'attrition': 'Yes', 'probability_of_leaving': 0.9233}
+

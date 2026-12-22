@@ -255,7 +255,8 @@ this use case because missing a leaver costs more than an extra conversation.
 | Deduplication | identical copy → same md5, one cache object |
 | Experiments shared via bare repo | `refs/exps/.../rf-{small,medium,large}` pulled by second clone |
 | `dvc gc` | **dry-run only**; nothing deleted |
-| Fresh GitHub clone reproducibility | FRESH_CLONE_RESULT |
+| Fresh GitHub clone reproducibility | new venv → pinned install → `dvc pull` (4 files) → `dvc repro --force` → **`git status` clean: `dvc.lock` and metrics byte-identical**; 42 tests pass ([log](docs/verified-output/fresh-clone.log)) |
+| Regenerate data without remote | `generate_data --records 5000 --missing-rate 0.01` → md5 `57e948be…6db5` = `data-v4` |
 
 ## Testing
 
