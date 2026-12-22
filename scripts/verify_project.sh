@@ -28,7 +28,7 @@ check "Data tags data-v1..data-v4 exist"      bash -c 'for t in data-v1 data-v2 
 check "Model tags model-v1..model-v3 exist"   bash -c 'for t in model-v1 model-v2 model-v3; do git rev-parse -q --verify "refs/tags/$t"; done'
 check "DVC remote configured"                 bash -c 'dvc remote list | grep -q localstorage'
 check "Workspace matches dvc.lock"            bash -c 'dvc status | grep -q "up to date"'
-check "Cache matches remote"                  bash -c 'dvc status -c | grep -q "up to date"'
+check "Cache matches remote"                  bash -c 'dvc status -c | grep -q "in sync"'
 check "Model file present"                    test -f models/attrition_model.pkl
 check "Trusted model loads and predicts"      python -m src.predict
 check "Unit tests pass"                       python -m pytest -q
