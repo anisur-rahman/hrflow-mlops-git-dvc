@@ -1,7 +1,7 @@
 {
-  "cv_accuracy": 0.8415,
-  "cv_precision": 0.6975,
-  "cv_recall": 0.3143,
-  "cv_f1": 0.4326,
-  "cv_roc_auc": 0.8405
+  "cv_accuracy": 0.7885,
+  "cv_precision": 0.4685,
+  "cv_recall": 0.726,
+  "cv_f1": 0.5693,
+  "cv_roc_auc": 0.8437
 }
