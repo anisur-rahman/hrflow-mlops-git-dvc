@@ -1,0 +1,188 @@
+$ dvc exp run --temp -n rf-small -S train.n_estimators=50 -S train.max_depth=3
+Reproducing experiment 'rf-small'
+'data/raw/employees.csv.dvc' didn't change, skipping
+Stage 'preprocess' didn't change, skipping
+Running stage 'train':
+> python -m src.train
+17:19:05 | train | INFO | Training with parameters: {'n_estimators': 50, 'max_depth': 3, 'min_samples_split': 2, 'min_samples_leaf': 1, 'class_weight': None, 'cv_folds': 5, 'random_state': 42}
+~/codebase/mlops/hrflow-mlops-git-dvc/.venv/lib/python3.12/site-packages/sklearn/metrics/_classification.py:1878: UndefinedMetricWarning: Precision is ill-defined and being set to 0.0 due to no predicted samples. Use `zero_division` parameter to control this behavior.
+  _warn_prf(average, modifier, f"{metric.capitalize()} is", result.shape[0])
+~/codebase/mlops/hrflow-mlops-git-dvc/.venv/lib/python3.12/site-packages/sklearn/metrics/_classification.py:1878: UndefinedMetricWarning: Precision is ill-defined and being set to 0.0 due to no predicted samples. Use `zero_division` parameter to control this behavior.
+  _warn_prf(average, modifier, f"{metric.capitalize()} is", result.shape[0])
+17:19:05 | train | INFO | Saved model to models/attrition_model.pkl
+17:19:05 | train | INFO | Cross-validation metrics: {'cv_accuracy': 0.8085, 'cv_precision': 0.6, 'cv_recall': 0.0052, 'cv_f1': 0.0103, 'cv_roc_auc': 0.8263}
+Updating lock file 'dvc.lock'
+
+Running stage 'evaluate':
+> python -m src.evaluate
+17:19:06 | evaluate | INFO | Test metrics: {'accuracy': 0.808, 'precision': 0.0, 'recall': 0.0, 'f1': 0.0, 'roc_auc': 0.8029, 'confusion_matrix': {'true_negative': 808, 'false_positive': 0, 'false_negative': 192, 'true_positive': 0}, 'test_rows': 1000}
+Updating lock file 'dvc.lock'
+
+Ran experiment(s): rf-small
+To apply the results of an experiment to your workspace run:
+
+	dvc exp apply <exp>
+
+$ dvc exp run --temp -n rf-medium -S train.n_estimators=100 -S train.max_depth=5
+Reproducing experiment 'rf-medium'
+'data/raw/employees.csv.dvc' didn't change, skipping
+Stage 'preprocess' didn't change, skipping
+Stage 'train' didn't change, skipping
+Stage 'evaluate' didn't change, skipping
+
+Ran experiment(s): rf-medium
+To apply the results of an experiment to your workspace run:
+
+	dvc exp apply <exp>
+
+$ dvc exp run --temp -n rf-large -S train.n_estimators=200 -S train.max_depth=10
+Reproducing experiment 'rf-large'
+'data/raw/employees.csv.dvc' didn't change, skipping
+Stage 'preprocess' didn't change, skipping
+Running stage 'train':
+> python -m src.train
+17:19:08 | train | INFO | Training with parameters: {'n_estimators': 200, 'max_depth': 10, 'min_samples_split': 2, 'min_samples_leaf': 1, 'class_weight': None, 'cv_folds': 5, 'random_state': 42}
+17:19:08 | train | INFO | Saved model to models/attrition_model.pkl
+17:19:08 | train | INFO | Cross-validation metrics: {'cv_accuracy': 0.8415, 'cv_precision': 0.6975, 'cv_recall': 0.3143, 'cv_f1': 0.4326, 'cv_roc_auc': 0.8405}
+Updating lock file 'dvc.lock'
+
+Running stage 'evaluate':
+> python -m src.evaluate
+17:19:09 | evaluate | INFO | Test metrics: {'accuracy': 0.837, 'precision': 0.6706, 'recall': 0.2969, 'f1': 0.4116, 'roc_auc': 0.8311, 'confusion_matrix': {'true_negative': 780, 'false_positive': 28, 'false_negative': 135, 'true_positive': 57}, 'test_rows': 1000}
+Updating lock file 'dvc.lock'
+
+Ran experiment(s): rf-large
+To apply the results of an experiment to your workspace run:
+
+	dvc exp apply <exp>
+
+$ dvc exp show --no-pager --drop 'confusion_matrix.*|test_rows|.*src/.*|data/.*|models/.*|preprocess.*|train.min_samples.*|train.cv_folds|train.random_state|train.class_weight'
+ ───────────────────────────────────────────────────────────────────── 
+  Experiment                Created    cv_accuracy   cv_precision   …  
+ ───────────────────────────────────────────────────────────────────── 
+  workspace                 -               0.8285         0.8411   …  
+  main                      05:19 PM        0.8285         0.8411   …  
+  ├── a8d8ecf [rf-large]    05:19 PM        0.8415         0.6975   …  
+  ├── 9301488 [rf-small]    05:19 PM        0.8085            0.6   …  
+  └── 2a4e593 [rf-medium]   05:19 PM        0.8285         0.8411   …  
+ ───────────────────────────────────────────────────────────────────── 
+
+$ dvc exp list
+main:
+	a8d8ecf [rf-large]
+	2a4e593 [rf-medium]
+	9301488 [rf-small]
+
+$ git status --short && cat params.yaml
+preprocess:
+  test_size: 0.2
+  random_state: 42
+
+train:
+  n_estimators: 100
+  max_depth: 5
+  min_samples_split: 2
+  min_samples_leaf: 1
+  class_weight: null
+  cv_folds: 5
+  random_state: 42
+
+$ dvc exp show --md --no-pager --keep 'Experiment|cv_f1|cv_roc_auc|cv_recall|cv_precision|^f1|^roc_auc|^recall|train.n_estimators|train.max_depth' --drop '.*'
+| Experiment              | cv_precision   | cv_recall   | cv_f1   | cv_roc_auc   | recall   | f1     | roc_auc   | train.n_estimators   | train.max_depth   |
+|-------------------------|----------------|-------------|---------|--------------|----------|--------|-----------|----------------------|-------------------|
+| workspace               | 0.8411         | 0.1351      | 0.2324  | 0.8403       | 0.099    | 0.1751 | 0.8204    | 100                  | 5                 |
+| main                    | 0.8411         | 0.1351      | 0.2324  | 0.8403       | 0.099    | 0.1751 | 0.8204    | 100                  | 5                 |
+| ├── a8d8ecf [rf-large]  | 0.6975         | 0.3143      | 0.4326  | 0.8405       | 0.2969   | 0.4116 | 0.8311    | 200                  | 10                |
+| ├── 9301488 [rf-small]  | 0.6            | 0.0052      | 0.0103  | 0.8263       | 0        | 0      | 0.8029    | 50                   | 3                 |
+| └── 2a4e593 [rf-medium] | 0.8411         | 0.1351      | 0.2324  | 0.8403       | 0.099    | 0.1751 | 0.8204    | 100                  | 5                 |
+
+
+$ dvc exp diff rf-medium rf-large
+Path             Metric                           rf-medium    rf-large    Change
+cv_metrics.json  cv_accuracy                      0.8285       0.8415      0.013
+cv_metrics.json  cv_f1                            0.2324       0.4326      0.2002
+cv_metrics.json  cv_precision                     0.8411       0.6975      -0.1436
+cv_metrics.json  cv_recall                        0.1351       0.3143      0.1792
+cv_metrics.json  cv_roc_auc                       0.8403       0.8405      0.0002
+metrics.json     accuracy                         0.821        0.837       0.016
+metrics.json     confusion_matrix.false_negative  173          135         -38
+metrics.json     confusion_matrix.false_positive  6            28          22
+metrics.json     confusion_matrix.true_negative   802          780         -22
+metrics.json     confusion_matrix.true_positive   19           57          38
+metrics.json     f1                               0.1751       0.4116      0.2365
+metrics.json     precision                        0.76         0.6706      -0.0894
+metrics.json     recall                           0.099        0.2969      0.1979
+metrics.json     roc_auc                          0.8204       0.8311      0.0107
+
+Path         Param               rf-medium    rf-large    Change
+params.yaml  train.max_depth     5            10          5
+params.yaml  train.n_estimators  100          200         100
+
+$ dvc exp diff rf-medium rf-small
+Path             Metric                           rf-medium    rf-small    Change
+cv_metrics.json  cv_accuracy                      0.8285       0.8085      -0.02
+cv_metrics.json  cv_f1                            0.2324       0.0103      -0.2221
+cv_metrics.json  cv_precision                     0.8411       0.6         -0.2411
+cv_metrics.json  cv_recall                        0.1351       0.0052      -0.1299
+cv_metrics.json  cv_roc_auc                       0.8403       0.8263      -0.014
+metrics.json     accuracy                         0.821        0.808       -0.013
+metrics.json     confusion_matrix.false_negative  173          192         19
+metrics.json     confusion_matrix.false_positive  6            0           -6
+metrics.json     confusion_matrix.true_negative   802          808         6
+metrics.json     confusion_matrix.true_positive   19           0           -19
+metrics.json     f1                               0.1751       0           -0.1751
+metrics.json     precision                        0.76         0           -0.76
+metrics.json     recall                           0.099        0           -0.099
+metrics.json     roc_auc                          0.8204       0.8029      -0.0175
+
+Path         Param               rf-medium    rf-small    Change
+params.yaml  train.max_depth     5            3           -2
+params.yaml  train.n_estimators  100          50          -50
+
+$ dvc exp apply rf-large
+Changes for experiment 'rf-large' have been applied to your current workspace.
+
+$ git status --short
+ M cv_metrics.json
+ M dvc.lock
+ M metrics.json
+ M params.yaml
+
+$ dvc params diff
+Path         Param               HEAD    workspace
+params.yaml  train.max_depth     5       10
+params.yaml  train.n_estimators  100     200
+
+$ dvc metrics diff
+Path             Metric                           HEAD    workspace    Change
+cv_metrics.json  cv_accuracy                      0.8285  0.8415       0.013
+cv_metrics.json  cv_f1                            0.2324  0.4326       0.2002
+cv_metrics.json  cv_precision                     0.8411  0.6975       -0.1436
+cv_metrics.json  cv_recall                        0.1351  0.3143       0.1792
+cv_metrics.json  cv_roc_auc                       0.8403  0.8405       0.0002
+metrics.json     accuracy                         0.821   0.837        0.016
+metrics.json     confusion_matrix.false_negative  173     135          -38
+metrics.json     confusion_matrix.false_positive  6       28           22
+metrics.json     confusion_matrix.true_negative   802     780          -22
+metrics.json     confusion_matrix.true_positive   19      57           38
+metrics.json     f1                               0.1751  0.4116       0.2365
+metrics.json     precision                        0.76    0.6706       -0.0894
+metrics.json     recall                           0.099   0.2969       0.1979
+metrics.json     roc_auc                          0.8204  0.8311       0.0107
+
+$ git add params.yaml dvc.lock metrics.json cv_metrics.json && git commit -q -m 'Promote rf-large experiment (best cross-validated F1)' && git log --oneline -1
+e94f645 Promote rf-large experiment (best cross-validated F1)
+
+$ git tag -a model-v2 -m 'Random Forest rf-large: 200 trees, depth 10 (selected by CV F1)'
+
+$ dvc push
+1 file pushed
+
+$ dvc status && dvc status -c
+Data and pipelines are up to date.
+Cache and remote 'localstorage' are in sync.
+
+$ python -m src.predict
+17:19:23 | predict | INFO | Synthetic employee: {'age': 26, 'salary': 52000, 'years_experience': 3, 'department': 'Sales', 'job_satisfaction': 1, 'work_life_balance': 1, 'monthly_hours': 210, 'years_at_company': 1}
+17:19:23 | predict | INFO | Prediction: {'attrition': 'Yes', 'probability_of_leaving': 0.773}
+

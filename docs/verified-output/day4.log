@@ -1,0 +1,223 @@
+$ dvc add data/raw/employees.csv
+
+To track the changes with git, run:
+
+	git add data/raw/employees.csv.dvc
+
+To enable auto staging, run:
+
+	dvc config core.autostage true
+
+$ cat data/raw/employees.csv.dvc
+outs:
+- md5: 57e948befe282cf1555ef5c8d67d6db5
+  size: 211037
+  hash: md5
+  path: employees.csv
+
+$ git add data/raw/employees.csv.dvc && git commit -q -m 'Expand employee dataset to 5,000 records (data-v4)'
+
+$ git tag -a data-v4 -m 'Dataset v4: 5,000 synthetic employees with 1% missing values'
+
+$ dvc push
+4 files pushed
+
+$ dvc status
+preprocess:
+	changed deps:
+		modified:           data/raw/employees.csv
+
+$ dvc repro
+'data/raw/employees.csv.dvc' didn't change, skipping
+Running stage 'preprocess':
+> python -m src.preprocess
+17:18:44 | preprocess | INFO | Removed 0 duplicate rows and 0 rows with an invalid target; 342 missing feature values left for the model to impute
+17:18:44 | preprocess | INFO | Training rows: 4000, testing rows: 1000 (attrition rate train 19.2%, test 19.2%)
+Updating lock file 'dvc.lock'
+
+Stage 'train' didn't change, skipping
+Stage 'evaluate' didn't change, skipping
+
+To track the changes with git, run:
+
+	git add dvc.lock
+
+To enable auto staging, run:
+
+	dvc config core.autostage true
+Use `dvc push` to send your updates to remote storage.
+
+$ dvc metrics show
+Path             accuracy    confusion_matrix.false_negative    confusion_matrix.false_positive    confusion_matrix.true_negative    confusion_matrix.true_positive    cv_accuracy    cv_f1    cv_precision    cv_recall    cv_roc_auc    f1      precision    recall    roc_auc    test_rows
+cv_metrics.json  -           -                                  -                                  -                                 -                                 0.8285         0.2324   0.8411          0.1351       0.8403        -       -            -         -          -
+metrics.json     0.821       173                                6                                  802                               19                                -              -        -               -            -             0.1751  0.76         0.099     0.8204     1000
+
+$ dvc status
+Data and pipelines are up to date.
+
+$ dvc repro
+'data/raw/employees.csv.dvc' didn't change, skipping
+Stage 'preprocess' didn't change, skipping
+Stage 'train' didn't change, skipping
+Stage 'evaluate' didn't change, skipping
+Data and pipelines are up to date.
+
+# --- Incremental execution: change only a training hyperparameter ---
+$ sed -i '' 's/n_estimators: 100/n_estimators: 150/' params.yaml && git diff params.yaml
+diff --git a/params.yaml b/params.yaml
+index ef4de3e..56255fd 100644
+--- a/params.yaml
++++ b/params.yaml
+@@ -3,7 +3,7 @@ preprocess:
+   random_state: 42
+ 
+ train:
+-  n_estimators: 100
++  n_estimators: 150
+   max_depth: 5
+   min_samples_split: 2
+   min_samples_leaf: 1
+
+$ dvc status
+train:
+	changed deps:
+		params.yaml:
+			modified:           train
+
+$ dvc repro
+'data/raw/employees.csv.dvc' didn't change, skipping
+Stage 'preprocess' didn't change, skipping
+Running stage 'train':
+> python -m src.train
+17:18:46 | train | INFO | Training with parameters: {'n_estimators': 150, 'max_depth': 5, 'min_samples_split': 2, 'min_samples_leaf': 1, 'class_weight': None, 'cv_folds': 5, 'random_state': 42}
+17:18:46 | train | INFO | Saved model to models/attrition_model.pkl
+17:18:46 | train | INFO | Cross-validation metrics: {'cv_accuracy': 0.8293, 'cv_precision': 0.8511, 'cv_recall': 0.1377, 'cv_f1': 0.2365, 'cv_roc_auc': 0.8406}
+Updating lock file 'dvc.lock'
+
+Running stage 'evaluate':
+> python -m src.evaluate
+17:18:47 | evaluate | INFO | Test metrics: {'accuracy': 0.821, 'precision': 0.76, 'recall': 0.099, 'f1': 0.1751, 'roc_auc': 0.8228, 'confusion_matrix': {'true_negative': 802, 'false_positive': 6, 'false_negative': 173, 'true_positive': 19}, 'test_rows': 1000}
+Updating lock file 'dvc.lock'
+
+To track the changes with git, run:
+
+	git add dvc.lock
+
+To enable auto staging, run:
+
+	dvc config core.autostage true
+Use `dvc push` to send your updates to remote storage.
+
+$ dvc params diff
+Path         Param               HEAD    workspace
+params.yaml  train.n_estimators  100     150
+
+$ dvc metrics diff
+Path             Metric                           HEAD    workspace    Change
+cv_metrics.json  cv_accuracy                      -       0.8293       -
+cv_metrics.json  cv_f1                            -       0.2365       -
+cv_metrics.json  cv_precision                     -       0.8511       -
+cv_metrics.json  cv_recall                        -       0.1377       -
+cv_metrics.json  cv_roc_auc                       -       0.8406       -
+metrics.json     accuracy                         -       0.821        -
+metrics.json     confusion_matrix.false_negative  -       173          -
+metrics.json     confusion_matrix.false_positive  -       6            -
+metrics.json     confusion_matrix.true_negative   -       802          -
+metrics.json     confusion_matrix.true_positive   -       19           -
+metrics.json     f1                               -       0.1751       -
+metrics.json     precision                        -       0.76         -
+metrics.json     recall                           -       0.099        -
+metrics.json     roc_auc                          -       0.8228       -
+metrics.json     test_rows                        -       1000         -
+
+# --- Revert the parameter: DVC run-cache restores outputs without retraining ---
+$ git restore params.yaml && dvc repro
+'data/raw/employees.csv.dvc' didn't change, skipping
+Stage 'preprocess' didn't change, skipping
+Stage 'train' is cached - skipping run, checking out outputs
+Updating lock file 'dvc.lock'
+
+Stage 'evaluate' is cached - skipping run, checking out outputs
+Updating lock file 'dvc.lock'
+
+To track the changes with git, run:
+
+	git add dvc.lock
+
+To enable auto staging, run:
+
+	dvc config core.autostage true
+Use `dvc push` to send your updates to remote storage.
+
+$ dvc metrics diff
+Path             Metric                           HEAD    workspace    Change
+cv_metrics.json  cv_accuracy                      -       0.8285       -
+cv_metrics.json  cv_f1                            -       0.2324       -
+cv_metrics.json  cv_precision                     -       0.8411       -
+cv_metrics.json  cv_recall                        -       0.1351       -
+cv_metrics.json  cv_roc_auc                       -       0.8403       -
+metrics.json     accuracy                         -       0.821        -
+metrics.json     confusion_matrix.false_negative  -       173          -
+metrics.json     confusion_matrix.false_positive  -       6            -
+metrics.json     confusion_matrix.true_negative   -       802          -
+metrics.json     confusion_matrix.true_positive   -       19           -
+metrics.json     f1                               -       0.1751       -
+metrics.json     precision                        -       0.76         -
+metrics.json     recall                           -       0.099        -
+metrics.json     roc_auc                          -       0.8204       -
+metrics.json     test_rows                        -       1000         -
+
+# --- Force every stage to run ---
+$ dvc repro --force
+Verifying data sources in stage: 'data/raw/employees.csv.dvc'
+
+Running stage 'preprocess':
+> python -m src.preprocess
+17:18:49 | preprocess | INFO | Removed 0 duplicate rows and 0 rows with an invalid target; 342 missing feature values left for the model to impute
+17:18:49 | preprocess | INFO | Training rows: 4000, testing rows: 1000 (attrition rate train 19.2%, test 19.2%)
+
+Running stage 'train':
+> python -m src.train
+17:18:50 | train | INFO | Training with parameters: {'n_estimators': 100, 'max_depth': 5, 'min_samples_split': 2, 'min_samples_leaf': 1, 'class_weight': None, 'cv_folds': 5, 'random_state': 42}
+17:18:50 | train | INFO | Saved model to models/attrition_model.pkl
+17:18:50 | train | INFO | Cross-validation metrics: {'cv_accuracy': 0.8285, 'cv_precision': 0.8411, 'cv_recall': 0.1351, 'cv_f1': 0.2324, 'cv_roc_auc': 0.8403}
+
+Running stage 'evaluate':
+> python -m src.evaluate
+17:18:51 | evaluate | INFO | Test metrics: {'accuracy': 0.821, 'precision': 0.76, 'recall': 0.099, 'f1': 0.1751, 'roc_auc': 0.8204, 'confusion_matrix': {'true_negative': 802, 'false_positive': 6, 'false_negative': 173, 'true_positive': 19}, 'test_rows': 1000}
+
+To track the changes with git, run:
+
+	git add data/raw/employees.csv.dvc
+
+To enable auto staging, run:
+
+	dvc config core.autostage true
+Use `dvc push` to send your updates to remote storage.
+
+$ dvc status
+Data and pipelines are up to date.
+
+$ git status --short
+?? cv_metrics.json
+?? data/processed/
+?? dvc.lock
+?? dvc.yaml
+?? metrics.json
+?? models/
+
+$ git add dvc.yaml dvc.lock metrics.json cv_metrics.json data/processed/.gitignore models/.gitignore && git commit -q -m 'Add reproducible DVC pipeline with baseline model' && git log --oneline -1
+f21e024 Add reproducible DVC pipeline with baseline model
+
+$ git tag -a model-v1 -m 'Baseline Random Forest: 100 trees, depth 5'
+
+$ dvc push
+Everything is up to date.
+
+$ python -m src.predict
+17:19:03 | predict | INFO | Synthetic employee: {'age': 26, 'salary': 52000, 'years_experience': 3, 'department': 'Sales', 'job_satisfaction': 1, 'work_life_balance': 1, 'monthly_hours': 210, 'years_at_company': 1}
+17:19:03 | predict | INFO | Prediction: {'attrition': 'Yes', 'probability_of_leaving': 0.6345}
+
+$ dvc status -c
+Cache and remote 'localstorage' are in sync.
+

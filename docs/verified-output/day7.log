@@ -1,0 +1,326 @@
+$ dvc cache dir
+~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache
+
+$ dvc doctor | grep -E 'DVC version|Platform|Cache types|Cache directory|Remotes'
+DVC version: 3.67.1 (pip)
+Platform: Python 3.12.12 on macOS-26.6.2-arm64-arm-64bit
+Cache types: reflink, hardlink, symlink
+Cache directory: apfs on /dev/disk3s1s1
+Remotes: local
+
+$ dvc config cache.type || echo '(not set - DVC tries reflink, then copy)'
+
+$ find .dvc/cache/files -type f | wc -l
+      25
+
+$ find .dvc/cache/files -type f | sort | head -20
+.dvc/cache/files/md5/0e/04f5fb729b4f106c02caeccd9e19b3
+.dvc/cache/files/md5/1f/32a8ba013e6acde99511c08114f6fc
+.dvc/cache/files/md5/2e/ec47d1bf0878f7e561d1d7ed5ef5b3
+.dvc/cache/files/md5/2e/f93661fea18ecfc829f270dd2d41b6
+.dvc/cache/files/md5/32/139fdb67ea8140970c17b475f721f3
+.dvc/cache/files/md5/34/37bae61473928072e53ab10ae91b1a
+.dvc/cache/files/md5/37/5e32370fd76a42d8c8d81407e7e98a
+.dvc/cache/files/md5/42/9f2fbf646957d50d85d6274d077be9
+.dvc/cache/files/md5/50/55e770fad3b65b102793e71a6f911d
+.dvc/cache/files/md5/57/e948befe282cf1555ef5c8d67d6db5
+.dvc/cache/files/md5/5f/3244b9feea2822a37fc999ac525e11
+.dvc/cache/files/md5/6d/9961563fa176e3fc7197e52140c492
+.dvc/cache/files/md5/7e/6005a2430ab04cfab2e139237477da
+.dvc/cache/files/md5/8e/cc0ca8f80269d3ceb14be79d48901e
+.dvc/cache/files/md5/90/806ff79f110e779a14bb747c25d491
+.dvc/cache/files/md5/a8/8bbe391570c6183a6241c55cbb340a
+.dvc/cache/files/md5/ad/6dc2e7f5f06420e38b45d2bd1a8932
+.dvc/cache/files/md5/b2/2199fb1403cf358d14035cd32756ec
+.dvc/cache/files/md5/b7/b46500a0387ef7e4e7bf54e41f541c
+.dvc/cache/files/md5/b8/785ba465b0cf8c5ba23fee37ee7ddf
+
+$ du -sh .dvc/cache ~/dvc-storage/hrflow
+ 41M	.dvc/cache
+ 27M	~/dvc-storage/hrflow
+
+$ md5 data/raw/employees.csv && cat data/raw/employees.csv.dvc
+MD5 (data/raw/employees.csv) = 57e948befe282cf1555ef5c8d67d6db5
+outs:
+- md5: 57e948befe282cf1555ef5c8d67d6db5
+  size: 211037
+  hash: md5
+  path: employees.csv
+
+$ ls -la .dvc/cache/files/md5/57/
+total 416
+drwxr-xr-x@  3 anisur  staff      96 Dec 22 17:18 .
+drwxr-xr-x@ 26 anisur  staff     832 Dec 22 17:20 ..
+-r--r--r--@  1 anisur  staff  211037 Dec 22 17:18 e948befe282cf1555ef5c8d67d6db5
+
+$ dvc data status --granular 2>/dev/null | head -5 || true
+No changes.
+
+# --- Garbage collection: DRY RUN ONLY (nothing deleted) ---
+$ dvc gc --workspace --dry
+WARNING: This will remove all cache except items used in the workspace of the current repo.
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/50/55e770fad3b65b102793e71a6f911d
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/32/139fdb67ea8140970c17b475f721f3
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/0e/04f5fb729b4f106c02caeccd9e19b3
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/34/37bae61473928072e53ab10ae91b1a
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/d9/244e96d16d2b6e78ec4ce352cc46dd
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/be/df91f7f3969f44374ccb36b033c6e4
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/bd/3b0866dc375a50fca48de152caf524
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/f2/e890a98c4fef87fa221071fe362d3c
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/42/9f2fbf646957d50d85d6274d077be9
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/1f/32a8ba013e6acde99511c08114f6fc
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/7e/6005a2430ab04cfab2e139237477da
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/37/5e32370fd76a42d8c8d81407e7e98a
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/6d/9961563fa176e3fc7197e52140c492
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/90/806ff79f110e779a14bb747c25d491
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/b8/785ba465b0cf8c5ba23fee37ee7ddf
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/b7/b46500a0387ef7e4e7bf54e41f541c
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/a8/8bbe391570c6183a6241c55cbb340a
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/ff/daf25ab8e20afda0e9919d0f1854c4
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/2e/ec47d1bf0878f7e561d1d7ed5ef5b3
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/2e/f93661fea18ecfc829f270dd2d41b6
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/8e/cc0ca8f80269d3ceb14be79d48901e
+Removed 21 objects from repo cache.
+No unused 'legacy' cache to remove.
+
+$ dvc gc --all-tags --all-branches --all-experiments --dry
+WARNING: This will remove all cache except items used in the workspace and all git branches and tags and all experiments of the current repo.
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/50/55e770fad3b65b102793e71a6f911d
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/0e/04f5fb729b4f106c02caeccd9e19b3
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/34/37bae61473928072e53ab10ae91b1a
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/d9/244e96d16d2b6e78ec4ce352cc46dd
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/be/df91f7f3969f44374ccb36b033c6e4
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/bd/3b0866dc375a50fca48de152caf524
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/f2/e890a98c4fef87fa221071fe362d3c
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/1f/32a8ba013e6acde99511c08114f6fc
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/7e/6005a2430ab04cfab2e139237477da
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/6d/9961563fa176e3fc7197e52140c492
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/90/806ff79f110e779a14bb747c25d491
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/b8/785ba465b0cf8c5ba23fee37ee7ddf
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/b7/b46500a0387ef7e4e7bf54e41f541c
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/ff/daf25ab8e20afda0e9919d0f1854c4
+Removing ~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache/files/md5/8e/cc0ca8f80269d3ceb14be79d48901e
+Removed 15 objects from repo cache.
+No unused 'legacy' cache to remove.
+
+# --- Local bare Git repository as a shared remote ---
+$ mkdir -p "$HOME/git-storage" && git init --bare "$HOME/git-storage/hrflow-mlops-git-dvc.git"
+Initialized empty Git repository in ~/git-storage/hrflow-mlops-git-dvc.git/
+
+$ git remote add localbare "$HOME/git-storage/hrflow-mlops-git-dvc.git" && git remote -v
+localbare	~/git-storage/hrflow-mlops-git-dvc.git (fetch)
+localbare	~/git-storage/hrflow-mlops-git-dvc.git (push)
+
+$ git push localbare main feature/improve-model
+To ~/git-storage/hrflow-mlops-git-dvc.git
+ * [new branch]      main -> main
+ * [new branch]      feature/improve-model -> feature/improve-model
+
+$ git push localbare --tags
+To ~/git-storage/hrflow-mlops-git-dvc.git
+ * [new tag]         data-v1 -> data-v1
+ * [new tag]         data-v2 -> data-v2
+ * [new tag]         data-v3 -> data-v3
+ * [new tag]         data-v4 -> data-v4
+ * [new tag]         model-v1 -> model-v1
+ * [new tag]         model-v2 -> model-v2
+ * [new tag]         model-v3 -> model-v3
+
+$ dvc push
+Everything is up to date.
+
+$ dvc exp list
+
+$ dvc exp push localbare rf-small rf-medium rf-large
+Pushed experiment rf-small, rf-medium and rf-large to Git remote 'localbare'.
+1 file uploaded
+
+$ git ls-remote localbare | grep -E 'exps|tags/model' 
+a8d8ecf0924a65b6ebffd2cbc7a9d42819d4b397	refs/exps/f2/1e024e319c56ddd6059341c9564858e79362b6/rf-large
+2a4e593345723793619641028a46d557df6b5c7d	refs/exps/f2/1e024e319c56ddd6059341c9564858e79362b6/rf-medium
+9301488a5f0449619594aeb38afd136ccbf1b246	refs/exps/f2/1e024e319c56ddd6059341c9564858e79362b6/rf-small
+c238c4731dfd803aa3900a59d073cec492b46fa0	refs/tags/model-v1
+f21e024e319c56ddd6059341c9564858e79362b6	refs/tags/model-v1^{}
+710e79ce2d34f34877042c7ee0fd55d5aad2639a	refs/tags/model-v2
+e94f6454dae9b6f18acc6126ff0d462f43f4efa4	refs/tags/model-v2^{}
+e4d4e90c3ea98fa8339e1489da6c0dc2b5705cd4	refs/tags/model-v3
+f4bce0a584bbe1959c4dca48aa27488b8cac4121	refs/tags/model-v3^{}
+
+$ dvc status -c
+Cache and remote 'localstorage' are in sync.
+
+# --- Developer C: clone from the shared bare repository ---
+$ git clone -q $HOME/git-storage/hrflow-mlops-git-dvc.git /tmp/developer-c/hrflow-mlops-git-dvc
+
+$ git remote -v && git branch -a && git tag
+origin	~/git-storage/hrflow-mlops-git-dvc.git (fetch)
+origin	~/git-storage/hrflow-mlops-git-dvc.git (push)
+* main
+  remotes/origin/HEAD -> origin/main
+  remotes/origin/feature/improve-model
+  remotes/origin/main
+data-v1
+data-v2
+data-v3
+data-v4
+model-v1
+model-v2
+model-v3
+
+$ ls data/raw models 2>&1
+data/raw:
+employees.csv.dvc
+
+models:
+
+$ dvc pull
+A       data/processed/test.csv
+A       data/processed/train.csv
+A       data/raw/employees.csv
+A       models/attrition_model.pkl
+4 files fetched and 4 files added
+
+$ dvc status
+Data and pipelines are up to date.
+
+# --- Dataset recovery: workspace file deleted, cache still has it ---
+$ rm data/raw/employees.csv && dvc status
+preprocess:
+	changed deps:
+		deleted:            data/raw/employees.csv
+data/raw/employees.csv.dvc:
+	changed outs:
+		deleted:            data/raw/employees.csv
+
+$ dvc checkout && md5 -q data/raw/employees.csv
+A       data/raw/employees.csv
+57e948befe282cf1555ef5c8d67d6db5
+
+# --- Model recovery: cache AND workspace copy deleted, remote restores it ---
+$ rm -rf .dvc/cache models/attrition_model.pkl && dvc status
+preprocess:
+	changed outs:
+		not in cache:       data/processed/test.csv
+		not in cache:       data/processed/train.csv
+train:
+	changed outs:
+		not in cache:       models/attrition_model.pkl
+evaluate:
+	changed deps:
+		deleted:            models/attrition_model.pkl
+data/raw/employees.csv.dvc:
+	changed outs:
+		not in cache:       data/raw/employees.csv
+
+$ dvc pull models/attrition_model.pkl && md5 -q models/attrition_model.pkl
+A       models/attrition_model.pkl
+1 file fetched and 1 file added
+ad6dc2e7f5f06420e38b45d2bd1a8932
+
+# --- Deduplication: two identical files share one cache object ---
+$ cp data/raw/employees.csv data/raw/employees_copy.csv && dvc add data/raw/employees_copy.csv && grep md5 data/raw/employees.csv.dvc data/raw/employees_copy.csv.dvc
+
+To track the changes with git, run:
+
+	git add data/raw/employees_copy.csv.dvc data/raw/.gitignore
+
+To enable auto staging, run:
+
+	dvc config core.autostage true
+data/raw/employees.csv.dvc:- md5: 57e948befe282cf1555ef5c8d67d6db5
+data/raw/employees.csv.dvc:  hash: md5
+data/raw/employees_copy.csv.dvc:- md5: 57e948befe282cf1555ef5c8d67d6db5
+data/raw/employees_copy.csv.dvc:  hash: md5
+
+$ find .dvc/cache/files -name 'e948befe282cf1555ef5c8d67d6db5'
+.dvc/cache/files/md5/57/e948befe282cf1555ef5c8d67d6db5
+
+$ dvc remove data/raw/employees_copy.csv.dvc && rm -f data/raw/employees_copy.csv && git status --short
+
+# --- Missing remote objects: point at an empty remote ---
+$ mkdir -p /tmp/empty-remote && rm -rf .dvc/cache data/processed/train.csv && dvc remote add --local empty /tmp/empty-remote && dvc pull -r empty data/processed/train.csv; echo exit=$?
+WARNING: Some of the cache files do not exist neither locally nor on remote. Missing cache files:
+md5: b22199fb1403cf358d14035cd32756ec
+Everything is up to date.
+ERROR: failed to pull data from the cloud - Checkout failed for following targets:
+data/processed/train.csv
+Is your cache up to date?
+<https://error.dvc.org/missing-files>
+exit=1
+
+$ dvc status -c -r empty | head -8
+	missing:            models/attrition_model.pkl
+	missing:            data/raw/employees.csv
+	missing:            data/processed/test.csv
+	missing:            data/processed/train.csv
+
+$ dvc remote remove --local empty && dvc pull && dvc status
+A       data/processed/train.csv
+4 files fetched and 1 file added
+Data and pipelines are up to date.
+
+# --- Experiment sharing: pull experiments pushed by developer A ---
+$ dvc exp list --all-commits
+
+$ dvc exp pull origin rf-large rf-small rf-medium
+Pulled experiment '['rf-small', 'rf-large', 'rf-medium']' from Git remote 'origin'.
+
+$ dvc exp list --all-commits
+model-v1:
+	2a4e593 [rf-medium]
+	9301488 [rf-small]
+	a8d8ecf [rf-large]
+
+$ dvc exp show --md --all-commits --keep 'Experiment|^cv_f1|^f1|^recall|train.n_estimators|train.max_depth|train.class_weight' --drop '.*'
+| Experiment              | cv_f1   | recall   | f1     | train.n_estimators   | train.max_depth   | train.class_weight   |
+|-------------------------|---------|----------|--------|----------------------|-------------------|----------------------|
+| workspace               | 0.5693  | 0.7135   | 0.5626 | 300                  | 10                | balanced             |
+| main                    | 0.5693  | 0.7135   | 0.5626 | 300                  | 10                | balanced             |
+| 7667eeb                 | 0.5693  | 0.7135   | 0.5626 | 300                  | 10                | balanced             |
+| 69cc661                 | 0.422   | 0.276    | 0.3926 | 300                  | 10                | -                    |
+| model-v2                | 0.4326  | 0.2969   | 0.4116 | 200                  | 10                | -                    |
+| model-v1                | 0.2324  | 0.099    | 0.1751 | 100                  | 5                 | -                    |
+| ├── a8d8ecf [rf-large]  | 0.4326  | 0.2969   | 0.4116 | 200                  | 10                | -                    |
+| ├── 9301488 [rf-small]  | 0.0103  | 0        | 0      | 50                   | 3                 | -                    |
+| └── 2a4e593 [rf-medium] | 0.2324  | 0.099    | 0.1751 | 100                  | 5                 | -                    |
+| data-v4                 | -       | -        | -      | 100                  | 5                 | -                    |
+| 4e5a259                 | -       | -        | -      | 100                  | 5                 | -                    |
+| 346d079                 | -       | -        | -      | 100                  | 5                 | -                    |
+| data-v2                 | -       | -        | -      | 100                  | 5                 | -                    |
+| data-v3                 | -       | -        | -      | 100                  | 5                 | -                    |
+| data-v1                 | -       | -        | -      | 100                  | 5                 | -                    |
+| 71d63b3                 | -       | -        | -      | 100                  | 5                 | -                    |
+
+
+# --- Collaboration: developer C pushes a change, developer A pulls it ---
+$ git switch -q -c docs/dev-c-note && echo '- Reviewed by developer C' >> README.md 2>/dev/null; git add -A && git commit -q -m 'Developer C review note' && git push -q origin docs/dev-c-note && git log --oneline -1
+0b42081 Developer C review note
+
+$ git fetch localbare && git branch -r
+From ~/git-storage/hrflow-mlops-git-dvc
+ * [new branch]      docs/dev-c-note -> localbare/docs/dev-c-note
+  localbare/HEAD -> localbare/main
+  localbare/docs/dev-c-note
+  localbare/feature/improve-model
+  localbare/main
+
+$ git push localbare --delete docs/dev-c-note && git fetch --prune localbare && git branch -r
+To ~/git-storage/hrflow-mlops-git-dvc.git
+ - [deleted]         docs/dev-c-note
+  localbare/HEAD -> localbare/main
+  localbare/feature/improve-model
+  localbare/main
+
+# --- Which tags can 'dvc fetch --all-tags' resolve? ---
+$ dvc fetch --all-tags
+6 files fetched
+
+$ find .dvc/cache/files -type f | wc -l
+       6
+
+$ for t in data-v1 data-v2 data-v3 data-v4 model-v1 model-v2 model-v3; do git switch -q --detach $t; printf '%-9s ' $t; dvc status -c 2>&1 | grep -q 'in sync' && (dvc checkout -q 2>/dev/null && echo restorable-from-cache || echo NOT-in-cache) ; done; git switch -q main
+data-v1   data-v2   data-v3   data-v4   restorable-from-cache
+model-v1  restorable-from-cache
+model-v2  restorable-from-cache
+model-v3  restorable-from-cache
+

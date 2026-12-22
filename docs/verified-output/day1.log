@@ -1,0 +1,123 @@
+$ git init -b main
+Initialized empty Git repository in ~/codebase/mlops/hrflow-mlops-git-dvc/.git/
+
+$ dvc init
+Initialized DVC repository.
+
+You can now commit the changes to git.
+
+What's next?
+------------
+- Check out the documentation: <https://dvc.org/doc>
+- Get help and share ideas: <https://dvc.org/chat>
+- Star us on GitHub: <https://github.com/treeverse/dvc>
+
+$ git status --short
+A  .dvc/.gitignore
+A  .dvc/config
+A  .dvcignore
+?? .gitignore
+?? params.yaml
+?? pyproject.toml
+?? requirements.txt
+?? scripts/
+?? src/
+?? tests/
+
+$ git add .
+
+$ git commit -q -m 'Initialize HRFlow Git and DVC project' && git log --oneline
+71d63b3 Initialize HRFlow Git and DVC project
+
+$ python -m src.generate_data --records 10 --output data/raw/employees.csv
+17:15:48 | generate_data | INFO | Wrote 10 records to data/raw/employees.csv (attrition rate 40.0%, seed 35)
+
+$ cat data/raw/employees.csv
+employee_id,age,salary,years_experience,department,job_satisfaction,work_life_balance,monthly_hours,years_at_company,attrition
+EMP00001,26,74900,4,HR,1,4,141,2,Yes
+EMP00002,25,60500,2,HR,4,3,213,0,No
+EMP00003,58,133600,18,Engineering,3,1,210,18,Yes
+EMP00004,23,65700,1,Operations,3,1,194,0,Yes
+EMP00005,35,57000,1,HR,3,2,191,0,No
+EMP00006,59,84700,8,Operations,1,4,151,1,No
+EMP00007,53,102600,24,HR,1,4,192,2,No
+EMP00008,40,58200,1,Operations,2,4,156,1,No
+EMP00009,25,73100,4,Marketing,1,3,183,0,Yes
+EMP00010,55,96700,12,Finance,1,1,152,5,No
+
+$ git status --short
+?? data/
+
+$ dvc add data/raw/employees.csv
+
+To track the changes with git, run:
+
+	git add data/raw/.gitignore data/raw/employees.csv.dvc
+
+To enable auto staging, run:
+
+	dvc config core.autostage true
+
+$ cat data/raw/employees.csv.dvc
+outs:
+- md5: 2eec47d1bf0878f7e561d1d7ed5ef5b3
+  size: 542
+  hash: md5
+  path: employees.csv
+
+$ cat data/raw/.gitignore
+/employees.csv
+
+$ find .dvc/cache -type f
+.dvc/cache/files/md5/2e/ec47d1bf0878f7e561d1d7ed5ef5b3
+
+$ git check-ignore -v data/raw/employees.csv
+data/raw/.gitignore:1:/employees.csv	data/raw/employees.csv
+
+$ git add data/raw/employees.csv.dvc data/raw/.gitignore
+
+$ git commit -m 'Track initial employee dataset (data-v1, 10 records)'
+[main 0bd5da5] Track initial employee dataset (data-v1, 10 records)
+ 2 files changed, 6 insertions(+)
+ create mode 100644 data/raw/.gitignore
+ create mode 100644 data/raw/employees.csv.dvc
+
+$ git tag -a data-v1 -m 'Dataset v1: 10 synthetic employees'
+
+$ dvc status
+Data and pipelines are up to date.
+
+$ git ls-files
+.dvc/.gitignore
+.dvc/config
+.dvcignore
+.gitignore
+data/raw/.gitignore
+data/raw/employees.csv.dvc
+params.yaml
+pyproject.toml
+requirements.txt
+scripts/run_pipeline.sh
+scripts/setup.sh
+scripts/verify_project.sh
+src/__init__.py
+src/common.py
+src/evaluate.py
+src/generate_data.py
+src/predict.py
+src/preprocess.py
+src/train.py
+tests/__init__.py
+tests/conftest.py
+tests/test_data.py
+tests/test_predict.py
+tests/test_preprocess.py
+tests/test_train.py
+
+$ git log --oneline --decorate
+0bd5da5 (HEAD -> main, tag: data-v1) Track initial employee dataset (data-v1, 10 records)
+71d63b3 Initialize HRFlow Git and DVC project
+
+$ dvc cache dir
+~/codebase/mlops/hrflow-mlops-git-dvc/.dvc/cache
+

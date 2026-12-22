@@ -1,0 +1,284 @@
+$ git switch -c feature/improve-model
+Switched to a new branch 'feature/improve-model'
+
+$ sed -i '' -e 's/n_estimators: 200/n_estimators: 300/' -e 's/min_samples_leaf: 1/min_samples_leaf: 5/' -e 's/class_weight: null/class_weight: balanced/' params.yaml && git diff params.yaml
+diff --git a/params.yaml b/params.yaml
+index 6e39de6..001f3aa 100644
+--- a/params.yaml
++++ b/params.yaml
+@@ -3,10 +3,10 @@ preprocess:
+   random_state: 42
+ 
+ train:
+-  n_estimators: 200
++  n_estimators: 300
+   max_depth: 10
+   min_samples_split: 2
+-  min_samples_leaf: 1
++  min_samples_leaf: 5
+   class_weight:
+   cv_folds: 5
+   random_state: 42
+
+$ dvc repro
+'data/raw/employees.csv.dvc' didn't change, skipping
+Stage 'preprocess' didn't change, skipping
+Running stage 'train':
+> python -m src.train
+17:19:37 | train | INFO | Training with parameters: {'n_estimators': 300, 'max_depth': 10, 'min_samples_split': 2, 'min_samples_leaf': 5, 'class_weight': None, 'cv_folds': 5, 'random_state': 42}
+17:19:38 | train | INFO | Saved model to models/attrition_model.pkl
+17:19:38 | train | INFO | Cross-validation metrics: {'cv_accuracy': 0.8435, 'cv_precision': 0.7335, 'cv_recall': 0.2974, 'cv_f1': 0.422, 'cv_roc_auc': 0.847}
+Updating lock file 'dvc.lock'
+
+Running stage 'evaluate':
+> python -m src.evaluate
+17:19:39 | evaluate | INFO | Test metrics: {'accuracy': 0.836, 'precision': 0.6795, 'recall': 0.276, 'f1': 0.3926, 'roc_auc': 0.834, 'confusion_matrix': {'true_negative': 783, 'false_positive': 25, 'false_negative': 139, 'true_positive': 53}, 'test_rows': 1000}
+Updating lock file 'dvc.lock'
+
+To track the changes with git, run:
+
+	git add dvc.lock
+
+To enable auto staging, run:
+
+	dvc config core.autostage true
+Use `dvc push` to send your updates to remote storage.
+
+$ dvc params diff main
+Path         Param                   main    workspace
+params.yaml  train.min_samples_leaf  1       5
+params.yaml  train.n_estimators      200     300
+
+$ dvc metrics diff main
+Path             Metric                           main    workspace    Change
+cv_metrics.json  cv_accuracy                      0.8415  0.8435       0.002
+cv_metrics.json  cv_f1                            0.4326  0.422        -0.0106
+cv_metrics.json  cv_precision                     0.6975  0.7335       0.036
+cv_metrics.json  cv_recall                        0.3143  0.2974       -0.0169
+cv_metrics.json  cv_roc_auc                       0.8405  0.847        0.0065
+metrics.json     accuracy                         0.837   0.836        -0.001
+metrics.json     confusion_matrix.false_negative  135     139          4
+metrics.json     confusion_matrix.false_positive  28      25           -3
+metrics.json     confusion_matrix.true_negative   780     783          3
+metrics.json     confusion_matrix.true_positive   57      53           -4
+metrics.json     f1                               0.4116  0.3926       -0.019
+metrics.json     precision                        0.6706  0.6795       0.0089
+metrics.json     recall                           0.2969  0.276        -0.0209
+metrics.json     roc_auc                          0.8311  0.834        0.0029
+
+$ dvc diff main
+Modified:
+    models/attrition_model.pkl
+
+files summary: 1 modified
+
+$ python - <<'EOF'
+import json, subprocess
+main = json.loads(subprocess.check_output(['git','show','main:cv_metrics.json']))
+cand = json.load(open('cv_metrics.json'))
+f1_gain = cand['cv_f1'] - main['cv_f1']; auc_drop = main['cv_roc_auc'] - cand['cv_roc_auc']
+print(f'CV F1 gain: {f1_gain:+.4f} (need >= +0.0200) ->', 'PASS' if f1_gain >= 0.02 else 'FAIL')
+print(f'CV ROC-AUC drop: {auc_drop:+.4f} (allowed <= 0.0100) ->', 'PASS' if auc_drop <= 0.01 else 'FAIL')
+EOF
+CV F1 gain: -0.0106 (need >= +0.0200) -> FAIL
+CV ROC-AUC drop: -0.0065 (allowed <= 0.0100) -> PASS
+
+$ git add params.yaml dvc.lock metrics.json cv_metrics.json && git commit -q -m 'Candidate A: 300 trees, min_samples_leaf 5 (rejected: CV F1 -0.0106)' && git log --oneline -1
+69cc661 Candidate A: 300 trees, min_samples_leaf 5 (rejected: CV F1 -0.0106)
+
+$ sed -i '' 's/^  class_weight:.*$/  class_weight: balanced/' params.yaml && git diff params.yaml
+diff --git a/params.yaml b/params.yaml
+index 001f3aa..b89c4f8 100644
+--- a/params.yaml
++++ b/params.yaml
+@@ -7,6 +7,6 @@ train:
+   max_depth: 10
+   min_samples_split: 2
+   min_samples_leaf: 5
+-  class_weight:
++  class_weight: balanced
+   cv_folds: 5
+   random_state: 42
+
+$ dvc repro
+'data/raw/employees.csv.dvc' didn't change, skipping
+Stage 'preprocess' didn't change, skipping
+Running stage 'train':
+> python -m src.train
+17:19:53 | train | INFO | Training with parameters: {'n_estimators': 300, 'max_depth': 10, 'min_samples_split': 2, 'min_samples_leaf': 5, 'class_weight': 'balanced', 'cv_folds': 5, 'random_state': 42}
+17:19:55 | train | INFO | Saved model to models/attrition_model.pkl
+17:19:55 | train | INFO | Cross-validation metrics: {'cv_accuracy': 0.7885, 'cv_precision': 0.4685, 'cv_recall': 0.726, 'cv_f1': 0.5693, 'cv_roc_auc': 0.8437}
+Updating lock file 'dvc.lock'
+
+Running stage 'evaluate':
+> python -m src.evaluate
+17:19:55 | evaluate | INFO | Test metrics: {'accuracy': 0.787, 'precision': 0.4644, 'recall': 0.7135, 'f1': 0.5626, 'roc_auc': 0.8369, 'confusion_matrix': {'true_negative': 650, 'false_positive': 158, 'false_negative': 55, 'true_positive': 137}, 'test_rows': 1000}
+Updating lock file 'dvc.lock'
+
+To track the changes with git, run:
+
+	git add dvc.lock
+
+To enable auto staging, run:
+
+	dvc config core.autostage true
+Use `dvc push` to send your updates to remote storage.
+
+$ dvc params diff main
+Path         Param                   main    workspace
+params.yaml  train.class_weight      -       balanced
+params.yaml  train.min_samples_leaf  1       5
+params.yaml  train.n_estimators      200     300
+
+$ dvc metrics diff main
+Path             Metric                           main    workspace    Change
+metrics.json     accuracy                         0.837   0.787        -0.05
+metrics.json     confusion_matrix.false_negative  135     55           -80
+metrics.json     confusion_matrix.false_positive  28      158          130
+metrics.json     confusion_matrix.true_negative   780     650          -130
+metrics.json     confusion_matrix.true_positive   57      137          80
+metrics.json     f1                               0.4116  0.5626       0.151
+metrics.json     precision                        0.6706  0.4644       -0.2062
+metrics.json     recall                           0.2969  0.7135       0.4166
+metrics.json     roc_auc                          0.8311  0.8369       0.0058
+cv_metrics.json  cv_accuracy                      0.8415  0.7885       -0.053
+cv_metrics.json  cv_f1                            0.4326  0.5693       0.1367
+cv_metrics.json  cv_precision                     0.6975  0.4685       -0.229
+cv_metrics.json  cv_recall                        0.3143  0.726        0.4117
+cv_metrics.json  cv_roc_auc                       0.8405  0.8437       0.0032
+
+$ python scripts/check_promotion.py main  (inline version of this script)
+CV F1 gain: +0.1367 (need >= +0.0200) -> PASS
+CV ROC-AUC drop: -0.0032 (allowed <= 0.0100) -> PASS
+
+$ git add params.yaml dvc.lock metrics.json cv_metrics.json && git commit -q -m 'Candidate B: balanced class weights (passes promotion criteria)' && git log --oneline -1
+7667eeb Candidate B: balanced class weights (passes promotion criteria)
+
+$ dvc push
+1 file pushed
+
+$ md5 -q models/attrition_model.pkl
+ad6dc2e7f5f06420e38b45d2bd1a8932
+
+$ git switch main
+Switched to branch 'main'
+
+$ dvc status
+train:
+	changed outs:
+		modified:           models/attrition_model.pkl
+evaluate:
+	changed deps:
+		modified:           models/attrition_model.pkl
+
+$ dvc checkout
+M       models/attrition_model.pkl
+
+$ md5 -q models/attrition_model.pkl && grep -A2 'path: models/attrition_model.pkl' dvc.lock | tail -1
+2ef93661fea18ecfc829f270dd2d41b6
+      md5: 2ef93661fea18ecfc829f270dd2d41b6
+
+$ python -m src.predict
+17:20:07 | predict | INFO | Synthetic employee: {'age': 26, 'salary': 52000, 'years_experience': 3, 'department': 'Sales', 'job_satisfaction': 1, 'work_life_balance': 1, 'monthly_hours': 210, 'years_at_company': 1}
+17:20:07 | predict | INFO | Prediction: {'attrition': 'Yes', 'probability_of_leaving': 0.773}
+
+# --- Model rollback to model-v1 ---
+$ git switch --detach model-v1 && dvc checkout
+HEAD is now at f21e024 Add reproducible DVC pipeline with baseline model
+M       models/attrition_model.pkl
+
+$ cat params.yaml | sed -n '/train:/,$p' && python -m src.predict
+train:
+  n_estimators: 100
+  max_depth: 5
+  min_samples_split: 2
+  min_samples_leaf: 1
+  class_weight: null
+  cv_folds: 5
+  random_state: 42
+17:20:08 | predict | INFO | Synthetic employee: {'age': 26, 'salary': 52000, 'years_experience': 3, 'department': 'Sales', 'job_satisfaction': 1, 'work_life_balance': 1, 'monthly_hours': 210, 'years_at_company': 1}
+17:20:08 | predict | INFO | Prediction: {'attrition': 'Yes', 'probability_of_leaving': 0.6345}
+
+# --- Dataset rollback inside model-v1? Check out data-v3 (20 rows) ---
+$ git switch --detach data-v3 && dvc checkout && tail -n +2 data/raw/employees.csv | wc -l && ls models data/processed 2>&1
+Previous HEAD position was f21e024 Add reproducible DVC pipeline with baseline model
+HEAD is now at 5e0ba35 Update employee dataset to 20 records (data-v3)
+M       data/raw/employees.csv
+D       data/processed/test.csv
+D       data/processed/train.csv
+D       models/attrition_model.pkl
+      20
+data/processed:
+
+models:
+
+$ git switch main && dvc checkout && tail -n +2 data/raw/employees.csv | wc -l
+Previous HEAD position was 5e0ba35 Update employee dataset to 20 records (data-v3)
+Switched to branch 'main'
+M       data/raw/employees.csv
+A       data/processed/test.csv
+A       data/processed/train.csv
+A       models/attrition_model.pkl
+    5000
+
+# --- Promote candidate (criteria satisfied) ---
+$ git merge --no-ff feature/improve-model -m 'Merge feature/improve-model: promote balanced Random Forest'
+Merge made by the 'ort' strategy.
+ cv_metrics.json | 10 +++++-----
+ dvc.lock        | 22 +++++++++++-----------
+ metrics.json    | 18 +++++++++---------
+ params.yaml     |  6 +++---
+ 4 files changed, 28 insertions(+), 28 deletions(-)
+
+$ dvc checkout && dvc status
+M       models/attrition_model.pkl
+Data and pipelines are up to date.
+
+$ git tag -a model-v3 -m 'Balanced Random Forest: 300 trees, depth 10, min_samples_leaf 5'
+
+$ dvc metrics diff model-v2
+Path             Metric                           model-v2    workspace    Change
+metrics.json     accuracy                         0.837       0.787        -0.05
+metrics.json     confusion_matrix.false_negative  135         55           -80
+metrics.json     confusion_matrix.false_positive  28          158          130
+metrics.json     confusion_matrix.true_negative   780         650          -130
+metrics.json     confusion_matrix.true_positive   57          137          80
+metrics.json     f1                               0.4116      0.5626       0.151
+metrics.json     precision                        0.6706      0.4644       -0.2062
+metrics.json     recall                           0.2969      0.7135       0.4166
+metrics.json     roc_auc                          0.8311      0.8369       0.0058
+cv_metrics.json  cv_accuracy                      0.8415      0.7885       -0.053
+cv_metrics.json  cv_f1                            0.4326      0.5693       0.1367
+cv_metrics.json  cv_precision                     0.6975      0.4685       -0.229
+cv_metrics.json  cv_recall                        0.3143      0.726        0.4117
+cv_metrics.json  cv_roc_auc                       0.8405      0.8437       0.0032
+
+$ dvc status -c
+Cache and remote 'localstorage' are in sync.
+
+$ python -m src.predict
+17:20:10 | predict | INFO | Synthetic employee: {'age': 26, 'salary': 52000, 'years_experience': 3, 'department': 'Sales', 'job_satisfaction': 1, 'work_life_balance': 1, 'monthly_hours': 210, 'years_at_company': 1}
+17:20:10 | predict | INFO | Prediction: {'attrition': 'Yes', 'probability_of_leaving': 0.9233}
+
+$ git log --oneline --graph --decorate --all
+*   f4bce0a (HEAD -> main, tag: model-v3) Merge feature/improve-model: promote balanced Random Forest
+|\  
+| * 7667eeb (feature/improve-model) Candidate B: balanced class weights (passes promotion criteria)
+| * 69cc661 Candidate A: 300 trees, min_samples_leaf 5 (rejected: CV F1 -0.0106)
+|/  
+* e94f645 (tag: model-v2) Promote rf-large experiment (best cross-validated F1)
+| * a8d8ecf dvc: commit experiment 58b54882cc5e50c719c64a41556f5dec3b1f9ae23bc4849bfb9352be0bc39cd4
+|/  
+| * 2a4e593 dvc: commit experiment 44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a
+|/  
+| * 9301488 dvc: commit experiment 717276c961d82db7e1fac27d69eb3dcb0f79499dca6dc4d451adc47b7c9cdb24
+|/  
+* f21e024 (tag: model-v1) Add reproducible DVC pipeline with baseline model
+* f21df55 (tag: data-v4) Expand employee dataset to 5,000 records (data-v4)
+* 4e5a259 Keep integer formatting when generating missing values
+* 346d079 Configure local DVC remote storage
+* 5e0ba35 (tag: data-v3) Update employee dataset to 20 records (data-v3)
+* 2ebbb12 (tag: data-v2) Update employee dataset to 15 records (data-v2)
+* 0bd5da5 (tag: data-v1) Track initial employee dataset (data-v1, 10 records)
+* 71d63b3 Initialize HRFlow Git and DVC project
+

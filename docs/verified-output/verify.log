@@ -1,0 +1,15 @@
+PASS  Git repository initialised
+PASS  DVC repository initialised
+PASS  Raw dataset tracked by DVC
+PASS  Raw dataset ignored by Git
+PASS  Pipeline lock file exists
+PASS  Data tags data-v1..data-v4 exist
+PASS  Model tags model-v1..model-v3 exist
+PASS  DVC remote configured
+PASS  Workspace matches dvc.lock
+FAIL  Cache matches remote
+PASS  Model file present
+PASS  Trusted model loads and predicts
+PASS  Unit tests pass
+
+1 check(s) failed.

@@ -1,0 +1,136 @@
+$ python -m src.generate_data --records 15 --output data/raw/employees.csv
+17:15:57 | generate_data | INFO | Wrote 15 records to data/raw/employees.csv (attrition rate 40.0%, seed 35)
+
+$ dvc status
+data/raw/employees.csv.dvc:
+	changed outs:
+		modified:           data/raw/employees.csv
+
+$ git status --short
+
+$ dvc add data/raw/employees.csv
+
+To track the changes with git, run:
+
+	git add data/raw/employees.csv.dvc
+
+To enable auto staging, run:
+
+	dvc config core.autostage true
+
+$ git diff
+diff --git a/data/raw/employees.csv.dvc b/data/raw/employees.csv.dvc
+index 21b1877..0ad5c13 100644
+--- a/data/raw/employees.csv.dvc
++++ b/data/raw/employees.csv.dvc
+@@ -1,5 +1,5 @@
+ outs:
+-- md5: 2eec47d1bf0878f7e561d1d7ed5ef5b3
+-  size: 542
++- md5: 32139fdb67ea8140970c17b475f721f3
++  size: 743
+   hash: md5
+   path: employees.csv
+
+$ dvc diff
+Modified:
+    data/raw/employees.csv
+
+files summary: 1 modified
+
+$ git add data/raw/employees.csv.dvc && git commit -q -m 'Update employee dataset to 15 records (data-v2)'
+
+$ git tag -a data-v2 -m 'Dataset v2: 15 synthetic employees'
+
+$ python -m src.generate_data --records 20 --output data/raw/employees.csv
+17:15:58 | generate_data | INFO | Wrote 20 records to data/raw/employees.csv (attrition rate 40.0%, seed 35)
+
+$ dvc add data/raw/employees.csv
+
+To track the changes with git, run:
+
+	git add data/raw/employees.csv.dvc
+
+To enable auto staging, run:
+
+	dvc config core.autostage true
+
+$ git add data/raw/employees.csv.dvc && git commit -q -m 'Update employee dataset to 20 records (data-v3)'
+
+$ git tag -a data-v3 -m 'Dataset v3: 20 synthetic employees'
+
+$ git log --oneline --decorate
+5e0ba35 (HEAD -> main, tag: data-v3) Update employee dataset to 20 records (data-v3)
+2ebbb12 (tag: data-v2) Update employee dataset to 15 records (data-v2)
+0bd5da5 (tag: data-v1) Track initial employee dataset (data-v1, 10 records)
+71d63b3 Initialize HRFlow Git and DVC project
+
+$ git tag -n
+data-v1         Dataset v1: 10 synthetic employees
+data-v2         Dataset v2: 15 synthetic employees
+data-v3         Dataset v3: 20 synthetic employees
+
+$ dvc diff data-v1 data-v3
+Modified:
+    data/raw/employees.csv
+
+files summary: 1 modified
+
+$ git diff data-v1 data-v3 -- data/raw/employees.csv.dvc
+diff --git a/data/raw/employees.csv.dvc b/data/raw/employees.csv.dvc
+index 21b1877..d735651 100644
+--- a/data/raw/employees.csv.dvc
++++ b/data/raw/employees.csv.dvc
+@@ -1,5 +1,5 @@
+ outs:
+-- md5: 2eec47d1bf0878f7e561d1d7ed5ef5b3
+-  size: 542
++- md5: a88bbe391570c6183a6241c55cbb340a
++  size: 956
+   hash: md5
+   path: employees.csv
+
+$ find .dvc/cache -type f | sort
+.dvc/cache/files/md5/2e/ec47d1bf0878f7e561d1d7ed5ef5b3
+.dvc/cache/files/md5/32/139fdb67ea8140970c17b475f721f3
+.dvc/cache/files/md5/a8/8bbe391570c6183a6241c55cbb340a
+
+$ tail -n +2 data/raw/employees.csv | wc -l
+      20
+
+$ git switch --detach data-v1
+HEAD is now at 0bd5da5 Track initial employee dataset (data-v1, 10 records)
+
+$ dvc checkout
+M       data/raw/employees.csv
+
+$ tail -n +2 data/raw/employees.csv | wc -l
+      10
+
+$ git switch --detach data-v2 && dvc checkout && tail -n +2 data/raw/employees.csv | wc -l
+Previous HEAD position was 0bd5da5 Track initial employee dataset (data-v1, 10 records)
+HEAD is now at 2ebbb12 Update employee dataset to 15 records (data-v2)
+M       data/raw/employees.csv
+      15
+
+$ git switch main
+Previous HEAD position was 2ebbb12 Update employee dataset to 15 records (data-v2)
+Switched to branch 'main'
+
+$ dvc checkout
+M       data/raw/employees.csv
+
+$ tail -n +2 data/raw/employees.csv | wc -l
+      20
+
+$ git restore --source=data-v1 data/raw/employees.csv.dvc && dvc checkout data/raw/employees.csv.dvc && tail -n +2 data/raw/employees.csv | wc -l
+M       data/raw/employees.csv
+      10
+
+$ git restore data/raw/employees.csv.dvc && dvc checkout && tail -n +2 data/raw/employees.csv | wc -l
+M       data/raw/employees.csv
+      20
+
+$ dvc status && git status --short
+Data and pipelines are up to date.
+

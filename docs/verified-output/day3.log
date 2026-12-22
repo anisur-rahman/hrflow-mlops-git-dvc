@@ -1,0 +1,132 @@
+$ mkdir -p "$HOME/dvc-storage/hrflow"
+
+$ dvc remote add -d localstorage "$HOME/dvc-storage/hrflow"
+Setting 'localstorage' as a default remote.
+
+$ dvc remote list
+localstorage    ~/dvc-storage/hrflow        (default)
+
+$ cat .dvc/config
+[core]
+    remote = localstorage
+['remote "localstorage"']
+    url = ~/dvc-storage/hrflow
+
+$ dvc status -c
+	new:                data/raw/employees.csv
+
+$ dvc push
+1 file pushed
+
+$ dvc push --all-tags
+Everything is up to date.
+
+$ dvc status -c
+Cache and remote 'localstorage' are in sync.
+
+$ find "$HOME/dvc-storage/hrflow" -type f | sort
+~/dvc-storage/hrflow/files/md5/a8/8bbe391570c6183a6241c55cbb340a
+
+$ git add .dvc/config && git commit -q -m 'Configure local DVC remote storage' && git log --oneline -1
+346d079 Configure local DVC remote storage
+
+$ git clone -q ~/codebase/mlops/hrflow-mlops-git-dvc /tmp/developer-b/hrflow-mlops-git-dvc
+
+$ ls data/raw/
+employees.csv.dvc
+
+$ dvc status -c
+	deleted:            data/raw/employees.csv
+
+$ dvc pull
+A       data/raw/employees.csv
+1 file fetched and 1 file added
+
+$ tail -n +2 data/raw/employees.csv | wc -l
+      20
+
+$ rm data/raw/employees.csv && dvc checkout && tail -n +2 data/raw/employees.csv | wc -l
+A       data/raw/employees.csv
+      20
+
+$ dvc fetch --all-tags
+Everything is up to date.
+
+$ find .dvc/cache -type f | sort
+.dvc/cache/files/md5/a8/8bbe391570c6183a6241c55cbb340a
+
+$ git switch -q --detach data-v1 && dvc checkout && tail -n +2 data/raw/employees.csv | wc -l
+ERROR: Checkout failed for following targets:
+data/raw/employees.csv
+Is your cache up to date?
+<https://error.dvc.org/missing-files>
+
+$ git switch -q main && dvc checkout && dvc status -c
+A       data/raw/employees.csv
+Cache and remote 'localstorage' are in sync.
+
+$ dvc fetch --all-tags
+Everything is up to date.
+
+$ dvc fetch -r localstorage --all-tags
+WARNING: failed to collect 'data-v1', skipping
+WARNING: failed to collect 'data-v2', skipping
+WARNING: failed to collect 'data-v3', skipping
+Everything is up to date.
+
+$ dvc remote add --local localstorage "$HOME/dvc-storage/hrflow" && dvc fetch --all-tags
+Everything is up to date.
+
+$ find .dvc/cache -type f | sort
+.dvc/cache/files/md5/a8/8bbe391570c6183a6241c55cbb340a
+
+$ git switch -q --detach data-v1 && dvc checkout && tail -n +2 data/raw/employees.csv | wc -l
+ERROR: Checkout failed for following targets:
+data/raw/employees.csv
+Is your cache up to date?
+<https://error.dvc.org/missing-files>
+
+$ git switch -q --detach data-v2 && dvc checkout && tail -n +2 data/raw/employees.csv | wc -l
+ERROR: Checkout failed for following targets:
+data/raw/employees.csv
+Is your cache up to date?
+<https://error.dvc.org/missing-files>
+
+$ git switch -q main && dvc checkout && tail -n +2 data/raw/employees.csv | wc -l
+A       data/raw/employees.csv
+      20
+
+$ dvc fetch -r localstorage --all-tags
+Everything is up to date.
+
+$ git switch -q --detach data-v1 && dvc checkout && tail -n +2 data/raw/employees.csv | wc -l
+ERROR: Checkout failed for following targets:
+data/raw/employees.csv
+Is your cache up to date?
+<https://error.dvc.org/missing-files>
+
+$ git switch -q main && dvc checkout
+A       data/raw/employees.csv
+
+# --- Workaround: pull each historical tag explicitly ---
+$ git switch -q --detach data-v1 && dvc pull -r localstorage && tail -n +2 data/raw/employees.csv | wc -l
+M       data/raw/employees.csv
+1 file fetched and 1 file modified
+      10
+
+$ git switch -q --detach data-v2 && dvc pull -r localstorage && tail -n +2 data/raw/employees.csv | wc -l
+M       data/raw/employees.csv
+1 file fetched and 1 file modified
+      15
+
+$ git switch -q main && dvc checkout && find .dvc/cache -type f | sort
+M       data/raw/employees.csv
+.dvc/cache/files/md5/2e/ec47d1bf0878f7e561d1d7ed5ef5b3
+.dvc/cache/files/md5/32/139fdb67ea8140970c17b475f721f3
+.dvc/cache/files/md5/a8/8bbe391570c6183a6241c55cbb340a
+
+$ git switch -q --detach data-v1 && dvc checkout && tail -n +2 data/raw/employees.csv | wc -l; git switch -q main && dvc checkout
+M       data/raw/employees.csv
+      10
+M       data/raw/employees.csv
+

@@ -1,0 +1,53 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.12, pytest-9.2.0, pluggy-1.7.0 -- ~/codebase/mlops/hrflow-mlops-git-dvc/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: ~/codebase/mlops/hrflow-mlops-git-dvc
+configfile: pyproject.toml
+testpaths: tests
+plugins: platformdirs-4.16.0, hydra-core-1.3.8
+collecting ... collected 42 items
+
+tests/test_data.py::test_generated_data_has_required_columns_in_order PASSED [  2%]
+tests/test_data.py::test_generates_requested_number_of_records[10] PASSED [  4%]
+tests/test_data.py::test_generates_requested_number_of_records[15] PASSED [  7%]
+tests/test_data.py::test_generates_requested_number_of_records[20] PASSED [  9%]
+tests/test_data.py::test_generates_requested_number_of_records[500] PASSED [ 11%]
+tests/test_data.py::test_employee_ids_are_unique PASSED                  [ 14%]
+tests/test_data.py::test_attrition_values_are_yes_or_no PASSED           [ 16%]
+tests/test_data.py::test_same_seed_gives_identical_data PASSED           [ 19%]
+tests/test_data.py::test_different_seed_gives_different_data PASSED      [ 21%]
+tests/test_data.py::test_smaller_dataset_is_prefix_of_larger_dataset PASSED [ 23%]
+tests/test_data.py::test_missing_rate_only_affects_numeric_features PASSED [ 26%]
+tests/test_data.py::test_years_are_logically_consistent PASSED           [ 28%]
+tests/test_data.py::test_invalid_record_count_is_rejected[0] PASSED      [ 30%]
+tests/test_data.py::test_invalid_record_count_is_rejected[-5] PASSED     [ 33%]
+tests/test_data.py::test_validation_rejects_missing_column PASSED        [ 35%]
+tests/test_data.py::test_validation_rejects_duplicate_ids PASSED         [ 38%]
+tests/test_data.py::test_validation_rejects_invalid_attrition PASSED     [ 40%]
+tests/test_data.py::test_save_round_trip PASSED                          [ 42%]
+tests/test_data.py::test_tracked_raw_dataset_matches_schema PASSED       [ 45%]
+tests/test_predict.py::test_prediction_output_format PASSED              [ 47%]
+tests/test_predict.py::test_unhappy_employee_is_riskier_than_happy_employee PASSED [ 50%]
+tests/test_predict.py::test_missing_field_is_rejected PASSED             [ 52%]
+tests/test_predict.py::test_tampered_model_is_refused PASSED             [ 54%]
+tests/test_predict.py::test_hash_is_read_from_dvc_lock PASSED            [ 57%]
+tests/test_predict.py::test_missing_model_file_gives_helpful_error PASSED [ 59%]
+tests/test_preprocess.py::test_identifier_is_removed_from_features PASSED [ 61%]
+tests/test_preprocess.py::test_target_is_encoded_as_zero_or_one PASSED   [ 64%]
+tests/test_preprocess.py::test_duplicates_and_invalid_targets_are_dropped PASSED [ 66%]
+tests/test_preprocess.py::test_missing_feature_values_are_kept_for_imputation PASSED [ 69%]
+tests/test_preprocess.py::test_department_becomes_categorical PASSED     [ 71%]
+tests/test_preprocess.py::test_split_sizes_and_no_overlap PASSED         [ 73%]
+tests/test_preprocess.py::test_split_is_stratified PASSED                [ 76%]
+tests/test_preprocess.py::test_split_is_reproducible PASSED              [ 78%]
+tests/test_preprocess.py::test_load_raw_data_reports_missing_file PASSED [ 80%]
+tests/test_preprocess.py::test_load_raw_data_rejects_wrong_schema PASSED [ 83%]
+tests/test_train.py::test_pipeline_uses_parameters PASSED                [ 85%]
+tests/test_train.py::test_training_returns_fitted_pipeline_and_cv_metrics PASSED [ 88%]
+tests/test_train.py::test_model_handles_missing_values_and_unknown_department PASSED [ 90%]
+tests/test_train.py::test_training_is_reproducible PASSED                [ 92%]
+tests/test_train.py::test_model_serialization_round_trip PASSED          [ 95%]
+tests/test_train.py::test_metrics_generation PASSED                      [ 97%]
+tests/test_train.py::test_model_beats_majority_baseline PASSED           [100%]
+
+============================== 42 passed in 2.50s ==============================
