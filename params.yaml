@@ -3,10 +3,10 @@ preprocess:
   random_state: 42
 
 train:
-  n_estimators: 200
+  n_estimators: 300
   max_depth: 10
   min_samples_split: 2
-  min_samples_leaf: 1
+  min_samples_leaf: 5
   class_weight:
   cv_folds: 5
   random_state: 42
