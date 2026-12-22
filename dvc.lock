@@ -46,8 +46,8 @@ stages:
     params:
       params.yaml:
         train:
-          n_estimators: 100
-          max_depth: 5
+          n_estimators: 200
+          max_depth: 10
           min_samples_split: 2
           min_samples_leaf: 1
           class_weight:
@@ -56,12 +56,12 @@ stages:
     outs:
     - path: cv_metrics.json
       hash: md5
-      md5: 0e04f5fb729b4f106c02caeccd9e19b3
+      md5: 7e6005a2430ab04cfab2e139237477da
       size: 120
     - path: models/attrition_model.pkl
       hash: md5
-      md5: 375e32370fd76a42d8c8d81407e7e98a
-      size: 732524
+      md5: 2ef93661fea18ecfc829f270dd2d41b6
+      size: 14039516
   evaluate:
     cmd: python -m src.evaluate
     deps:
@@ -71,8 +71,8 @@ stages:
       size: 45963
     - path: models/attrition_model.pkl
       hash: md5
-      md5: 375e32370fd76a42d8c8d81407e7e98a
-      size: 732524
+      md5: 2ef93661fea18ecfc829f270dd2d41b6
+      size: 14039516
     - path: src/common.py
       hash: md5
       md5: 54e734218b3341968e3e8460b93368db
@@ -84,5 +84,5 @@ stages:
     outs:
     - path: metrics.json
       hash: md5
-      md5: 90806ff79f110e779a14bb747c25d491
-      size: 253
+      md5: 6d9961563fa176e3fc7197e52140c492
+      size: 257
