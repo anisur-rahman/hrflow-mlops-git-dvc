@@ -1,0 +1,36 @@
+stages:
+  preprocess:
+    cmd: python -m src.preprocess
+    deps:
+    - data/raw/employees.csv
+    - src/common.py
+    - src/preprocess.py
+    params:
+    - preprocess.random_state
+    - preprocess.test_size
+    outs:
+    - data/processed/test.csv
+    - data/processed/train.csv
+  train:
+    cmd: python -m src.train
+    deps:
+    - data/processed/train.csv
+    - src/common.py
+    - src/train.py
+    params:
+    - train
+    outs:
+    - models/attrition_model.pkl
+    metrics:
+    - cv_metrics.json:
+        cache: false
+  evaluate:
+    cmd: python -m src.evaluate
+    deps:
+    - data/processed/test.csv
+    - models/attrition_model.pkl
+    - src/common.py
+    - src/evaluate.py
+    metrics:
+    - metrics.json:
+        cache: false

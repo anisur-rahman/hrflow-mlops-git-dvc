@@ -1,0 +1,88 @@
+schema: '2.0'
+stages:
+  preprocess:
+    cmd: python -m src.preprocess
+    deps:
+    - path: data/raw/employees.csv
+      hash: md5
+      md5: 57e948befe282cf1555ef5c8d67d6db5
+      size: 211037
+    - path: src/common.py
+      hash: md5
+      md5: 54e734218b3341968e3e8460b93368db
+      size: 1785
+    - path: src/preprocess.py
+      hash: md5
+      md5: 801e7ce0a0b7df2585cd7241ba1a0317
+      size: 4095
+    params:
+      params.yaml:
+        preprocess.random_state: 42
+        preprocess.test_size: 0.2
+    outs:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 5f3244b9feea2822a37fc999ac525e11
+      size: 45963
+    - path: data/processed/train.csv
+      hash: md5
+      md5: b22199fb1403cf358d14035cd32756ec
+      size: 183531
+  train:
+    cmd: python -m src.train
+    deps:
+    - path: data/processed/train.csv
+      hash: md5
+      md5: b22199fb1403cf358d14035cd32756ec
+      size: 183531
+    - path: src/common.py
+      hash: md5
+      md5: 54e734218b3341968e3e8460b93368db
+      size: 1785
+    - path: src/train.py
+      hash: md5
+      md5: d5a200e7d7137be46c1da5996ec928a0
+      size: 4066
+    params:
+      params.yaml:
+        train:
+          n_estimators: 100
+          max_depth: 5
+          min_samples_split: 2
+          min_samples_leaf: 1
+          class_weight:
+          cv_folds: 5
+          random_state: 42
+    outs:
+    - path: cv_metrics.json
+      hash: md5
+      md5: 0e04f5fb729b4f106c02caeccd9e19b3
+      size: 120
+    - path: models/attrition_model.pkl
+      hash: md5
+      md5: 375e32370fd76a42d8c8d81407e7e98a
+      size: 732524
+  evaluate:
+    cmd: python -m src.evaluate
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 5f3244b9feea2822a37fc999ac525e11
+      size: 45963
+    - path: models/attrition_model.pkl
+      hash: md5
+      md5: 375e32370fd76a42d8c8d81407e7e98a
+      size: 732524
+    - path: src/common.py
+      hash: md5
+      md5: 54e734218b3341968e3e8460b93368db
+      size: 1785
+    - path: src/evaluate.py
+      hash: md5
+      md5: 6e14394a1abb4f4e26d4efa47a87959e
+      size: 2278
+    outs:
+    - path: metrics.json
+      hash: md5
+      md5: 90806ff79f110e779a14bb747c25d491
+      size: 253
